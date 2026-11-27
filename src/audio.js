@@ -9,11 +9,16 @@ class ChorusAudio {
     this.lastVoiceSlot = -1;
   }
 
-  unlock() {
+  unlock(resume) {
     if (!this.context) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return false;
-      const context = this.context = new AudioContext();
+      try {
+        this.context = new AudioContext();
+      } catch {
+        return false;
+      }
+      const context = this.context;
       this.notes = context.createGain();
       this.music = context.createGain();
       this.music.gain.value = 0;
@@ -25,7 +30,7 @@ class ChorusAudio {
       compressor.connect(context.destination);
       this.noise = this.makeBuffer(0.25, t => (Math.random() * 2 - 1) * Math.exp(-t * 9));
     }
-    if (this.context.state !== "running") this.context.resume().catch(() => {});
+    if (resume && this.context.state !== "running") this.context.resume().catch(() => {});
     return true;
   }
 
@@ -137,9 +142,9 @@ class ChorusAudio {
     if (this.context) this.music.gain.setTargetAtTime(audible ? 0.73 : 0, this.context.currentTime, 0.015);
   }
 
-  startClock(bpm) {
-    if (!this.unlock()) return false;
-    if (!this.timer) {
+  startClock(bpm, resume = true) {
+    if (!this.unlock(resume)) return false;
+    if (!this.timer && (resume || this.context.state === "running")) {
       this.setTempo(bpm);
       this.timer = setInterval(() => this.schedule(), 15);
       this.schedule();

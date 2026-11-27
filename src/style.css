@@ -97,6 +97,9 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
   padding: 0;
   border: 0;
   border-radius: 23px;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -121,8 +124,7 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
   inset: 0;
   background-image: radial-gradient(var(--ink) .65px, transparent .9px);
   background-size: 9px 9px;
-  opacity: .17;
-  mask-image: linear-gradient(135deg, #000 0%, transparent 48%, #000 120%);
+  opacity: .11;
 }
 .pad-heading { position: absolute; display: flex; align-items: center; gap: 12px; top: 22px; left: 22px; text-align: left; z-index: 2; }
 .pad-heading strong, .pad-heading small { display: block; }
@@ -175,7 +177,52 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
 }
 .halo::after { inset: -6%; border-style: solid; opacity: .5; }
 .pad.singing .halo { background: color-mix(in srgb, var(--accent) 67%, transparent); }
-.portrait { position: absolute; top: 50%; left: 50%; width: 84%; height: 78%; transform: translate(-50%, -50%); }
+.portrait {
+  position: absolute;
+  inset: 12% 8% 9%;
+  pointer-events: none;
+}
+.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: 480px; margin: auto; object-fit: contain; }
+.portrait img + img { visibility: hidden; }
+.pad.singing .portrait img:first-child { visibility: hidden; }
+.pad.singing .portrait img + img { visibility: visible; }
+.touch-effects { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.tap-orbit, .note-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.tap-orbit {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  animation: tap-orbit .25s ease-out both;
+}
+.tap-orbit.on-beat {
+  width: 37px;
+  height: 37px;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 46%, transparent);
+  animation-duration: .53s;
+}
+.note-pop {
+  color: var(--accent);
+  font-weight: 900;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  -webkit-text-stroke: 1px var(--ink);
+  text-shadow: 0 2px var(--ink);
+  animation: note-pop .57s ease-out both;
+}
+@keyframes tap-orbit {
+  from { opacity: .8; transform: translate(-50%, -50%) scale(.65); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(3.25); }
+}
+@keyframes note-pop {
+  0% { opacity: 1; transform: translate(-50%, -52%) rotate(-9deg) scale(.74); }
+  22% { opacity: 1; transform: translate(-50%, -91%) rotate(-9deg) scale(1.13); }
+  100% { opacity: 0; transform: translate(-50%, -165%) rotate(-9deg) scale(.94); }
+}
 .note, .pad-keys {
   position: absolute;
   bottom: 19px;
@@ -205,7 +252,6 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
 }
 .grid i:last-child { border: 0; }
 .grid i.hit { background: #fff5; }
-#effects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .transport {
   min-height: 66px;
   margin-top: 10px;
@@ -325,7 +371,7 @@ legend { margin-bottom: 7px; padding: 0; font-size: .9rem; font-weight: 700; }
   .ruler i { width: 6px; }
   .ruler i:nth-child(4) { width: 10px; }
   .halo { width: 78%; }
-  .portrait { width: 93%; }
+  .portrait { inset-inline: 3%; }
   .note { left: 10px; }
   .pad-keys { display: none; }
   .grid i { padding-right: 27px; }

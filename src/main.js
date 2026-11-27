@@ -13,11 +13,9 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const noteName = midi => pitchNames[midi % 12] + (Math.floor(midi / 12) - 1);
 const prefs = getPreferences();
 const stage = document.querySelector("#stage");
-const effects = document.querySelector("#effects");
-const effectContext = effects.getContext("2d");
 const pads = [...stage.querySelectorAll(".pad")];
-const portraitCanvases = pads.map(pad => pad.querySelector(".portrait"));
-const portraitContexts = portraitCanvases.map(canvas => canvas.getContext("2d"));
+const portraits = pads.map(pad => pad.querySelector(".portrait"));
+const effects = pads.map(pad => pad.querySelector(".touch-effects"));
 const grids = pads.map(pad => pad.querySelector(".grid"));
 const noteLabels = pads.map(pad => pad.querySelector(".note"));
 const timbres = [document.querySelector("#left-timbre"), document.querySelector("#right-timbre")];
@@ -29,18 +27,13 @@ const octaveDown = document.querySelector("#oct-down");
 const octaveUp = document.querySelector("#oct-up");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const synth = new ChorusAudio();
-const hits = pads.map(() => ({ at: -Infinity, x: 0.5, y: 0.5, row: -1 }));
-const bursts = [];
-const cues = pads.map(() => null);
+const hits = pads.map(() => ({ at: -Infinity, row: -1 }));
 const fingers = new Map();
 const keyboard = ["asdfghjk", "qweruiop"];
 const keysToSide = new Map(keyboard.flatMap((row, side) => [...row].map((key, index) => [key, [side, index]])));
-let playing = false;
-let choseAccompaniment = false;
+let playing = true;
 let lastBeat = -2;
 let scale;
-let portraitSizes = [];
-let effectSize;
 
 function getPreferences() {
   try {
@@ -100,125 +93,56 @@ function renderInstrument() {
   });
 }
 
-function resizeCanvas(canvas, context) {
-  const { width, height } = canvas.getBoundingClientRect();
-  const density = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(width * density);
-  canvas.height = Math.round(height * density);
-  context.setTransform(density, 0, 0, density, 0, 0);
-  return { width, height };
-}
-
-function resize() {
-  portraitSizes = portraitCanvases.map((canvas, side) => resizeCanvas(canvas, portraitContexts[side]));
-  effectSize = resizeCanvas(effects, effectContext);
-  bursts.length = 0;
+function startAudio(resume = true) {
+  const isNew = !synth.timer;
+  if (!synth.startClock(prefs.bpm, resume)) return false;
+  if (isNew) {
+    synth.setMusic(playing);
+    synth.muteNotes(!prefs.sound);
+  }
+  return true;
 }
 
 function play(side, row, x, y) {
   const note = {
-    side, x, y, gesture: performance.now(),
+    side, x, y,
     midi: (prefs.octave + 1) * 12 + scale[row],
     bank: prefs.bank,
     audible: prefs.sound
   };
-  if (!synth.startClock(prefs.bpm)) {
+  if (!startAudio()) {
     drawHit(note, performance.now());
     return;
   }
-  if (!choseAccompaniment) {
-    choseAccompaniment = true;
-    setAccompaniment(true);
-  }
-  if (prefs.snap) cues[side] = { at: note.gesture, x, y };
+  if (prefs.snap) addEffect(side, x, y, "tap-orbit");
   synth.queueVoice(note, prefs.snap);
   if (!prefs.snap) drawHit(note, performance.now());
 }
 
-function drawHit({ side, midi, x, y, bank, gesture }, at) {
-  if (hits[side].row >= 0) grids[side].children[hits[side].row]?.classList.remove("hit");
-  const gridIndex = scale.indexOf(midi - (prefs.octave + 1) * 12);
-  const gridRow = gridIndex >= 0 ? scale.length - gridIndex - 1 : -1;
-  if (gridRow >= 0) grids[side].children[gridRow].classList.add("hit");
-  hits[side] = { at, x, y, row: gridRow };
-  if (cues[side]?.at === gesture) cues[side] = null;
+function drawHit({ side, midi, x, y, bank }, at) {
+  const grid = grids[side].children;
+  grid[hits[side].row]?.classList.remove("hit");
+  const index = scale.indexOf(midi - (prefs.octave + 1) * 12);
+  const row = index < 0 ? -1 : scale.length - index - 1;
+  grid[row]?.classList.add("hit");
+  hits[side] = { at, row };
   pads[side].classList.add("singing");
   noteLabels[side].textContent = noteName(midi);
-  addBurst(side, x, y, at, banks[bank].syllables[side]);
+  addEffect(side, x, y, "tap-orbit on-beat");
+  addEffect(side, clamp(x, 0.12, 0.88), clamp(y, 0.12, 0.91), "note-pop", banks[bank].syllables[side]);
 }
 
-function addBurst(side, x, y, at, glyph) {
+function addEffect(side, x, y, className, glyph = "") {
   if (reducedMotion.matches) return;
-  const padBox = pads[side].getBoundingClientRect();
-  const stageBox = stage.getBoundingClientRect();
-  const px = padBox.left - stageBox.left + x * padBox.width;
-  const py = padBox.top - stageBox.top + y * padBox.height;
-  bursts.push({
-    at, x: px, y: py, side, glyph,
-    size: 29 + Math.random() * 15,
-    angle: (Math.random() - 0.5) * 0.32,
-    phase: Math.random() * Math.PI * 2
-  });
-  if (bursts.length > 36) bursts.shift();
-}
-
-function paintBursts(now) {
-  const ctx = effectContext;
-  ctx.clearRect(0, 0, effectSize.width, effectSize.height);
-  while (bursts.length && now - bursts[0].at >= 610) bursts.shift();
-  cues.forEach((cue, side) => {
-    if (!cue || reducedMotion.matches) return;
-    const age = (now - cue.at) / 245;
-    if (age >= 1) return;
-    const pad = pads[side];
-    const x = pad.offsetLeft + cue.x * pad.clientWidth;
-    const y = cue.y * pad.clientHeight;
-    ctx.save();
-    ctx.globalAlpha = (1 - age) * 0.9;
-    ctx.strokeStyle = side ? "#174937" : "#63332b";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, 11 + 13 * age, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  });
-  for (const burst of bursts) {
-    const t = clamp((now - burst.at) / 610, 0, 1);
-    const ease = 1 - (1 - t) ** 2;
-    const outline = burst.side ? "#20483d" : "#552832";
-    const fill = burst.side ? "#f5ffe1" : "#fff3cb";
-    ctx.save();
-    ctx.translate(burst.x, burst.y);
-    ctx.strokeStyle = fill;
-    ctx.lineWidth = 3 * (1 - t) + 0.5;
-    ctx.globalAlpha = 0.85 * (1 - t);
-    ctx.beginPath();
-    ctx.arc(0, 0, 8 + ease * 70, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, 4 + ease * 47, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 7; i++) {
-      const angle = burst.phase + i / 7 * Math.PI * 2;
-      const distance = 18 + ease * (52 + (i % 3) * 10);
-      ellipse(ctx, Math.cos(angle) * distance, Math.sin(angle) * distance, 2 + (i % 3) - t, 2, i % 2 ? outline : fill);
-    }
-    const textX = clamp(burst.x, 24, effectSize.width - 24) - burst.x;
-    const textY = clamp(burst.y - 17 - ease * 35, 25, effectSize.height - 25) - burst.y;
-    ctx.translate(textX, textY);
-    ctx.rotate(burst.angle);
-    ctx.globalAlpha = Math.min(1, (1 - t) * 2.8);
-    ctx.font = "900 " + burst.size + "px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 4;
-    ctx.strokeText(burst.glyph, 0, 0);
-    ctx.fillText(burst.glyph, 0, 0);
-    ctx.restore();
-  }
+  const layer = effects[side];
+  if (layer.children.length >= 16) layer.firstElementChild.remove();
+  const effect = document.createElement("span");
+  effect.className = className;
+  effect.style.left = x * 100 + "%";
+  effect.style.top = y * 100 + "%";
+  effect.textContent = glyph;
+  effect.addEventListener("animationend", () => effect.remove(), { once: true });
+  layer.append(effect);
 }
 
 function frame(now) {
@@ -226,21 +150,24 @@ function frame(now) {
   while (synth.committed.length && synth.committed[0].at <= clock + 0.004) {
     drawHit(synth.committed.shift(), now);
   }
-  const position = (clock - (synth.firstStep || 0)) / (60 / prefs.bpm);
-  const pulse = playing && position >= 0 ? (1 - position % 1) ** 3 : 0;
   pads.forEach((pad, side) => {
-    const elapsed = now - hits[side].at;
-    if (elapsed > 310 && pad.classList.contains("singing")) {
+    if (now - hits[side].at > 310 && pad.classList.contains("singing")) {
       pad.classList.remove("singing");
-      if (hits[side].row >= 0) grids[side].children[hits[side].row]?.classList.remove("hit");
+      grids[side].children[hits[side].row]?.classList.remove("hit");
     }
-    const { width, height } = portraitSizes[side];
-    drawPortrait(portraitContexts[side], side, width, height, now, hits[side], pulse, reducedMotion.matches);
   });
-  paintBursts(now);
+  const position = (clock - synth.firstStep) / (60 / prefs.bpm);
   const beat = playing && position >= 0 ? Math.floor(position) % 4 : -1;
   if (beat !== lastBeat) {
     beatLights.forEach((light, index) => light.classList.toggle("current", index === beat));
+    if (beat >= 0 && !reducedMotion.matches) {
+      for (const portrait of portraits) {
+        portrait.animate?.([
+          { transform: "translateY(-7px) scale(1.025, .98)" },
+          { transform: "translateY(0) scale(1, 1)" }
+        ], { duration: 205, easing: "ease-out" });
+      }
+    }
     lastBeat = beat;
   }
   requestAnimationFrame(frame);
@@ -273,9 +200,8 @@ function setAccompaniment(audible) {
 }
 
 function toggleMusic() {
-  if (!synth.startClock(prefs.bpm)) return;
-  choseAccompaniment = true;
   setAccompaniment(!playing);
+  if (playing) startAudio();
 }
 
 function changeOctave(delta) {
@@ -286,10 +212,13 @@ function changeOctave(delta) {
 
 stage.addEventListener("pointerdown", event => {
   if (event.button !== 0 || !event.target.closest(".pad")) return;
-  event.preventDefault();
   const track = {};
   fingers.set(event.pointerId, track);
-  stage.setPointerCapture(event.pointerId);
+  try {
+    stage.setPointerCapture(event.pointerId);
+  } catch {
+    // Pointer events inside the pad still work when capture is unavailable.
+  }
   pointerNote(event, track, true);
 });
 stage.addEventListener("pointermove", event => {
@@ -297,7 +226,7 @@ stage.addEventListener("pointermove", event => {
   if (track) pointerNote(event, track);
 });
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  stage.addEventListener(end, event => fingers.delete(event.pointerId));
+  document.addEventListener(end, event => fingers.delete(event.pointerId));
 }
 stage.addEventListener("contextmenu", event => event.preventDefault());
 pads.forEach((pad, side) => {
@@ -308,7 +237,7 @@ pads.forEach((pad, side) => {
 
 document.addEventListener("keydown", event => {
   if (dialog.open || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.isComposing) return;
-  if (event.code === "Space" && !event.target.closest("button, a, input")) {
+  if (event.code === "Space" && !event.target.closest("button:not(.pad), a, input")) {
     event.preventDefault();
     if (!event.repeat) toggleMusic();
     return;
@@ -352,7 +281,7 @@ dialog.addEventListener("change", event => {
     prefs.snap = field.checked;
     if (!prefs.snap) {
       synth.pending.length = 0;
-      cues.fill(null);
+      effects.forEach(layer => layer.replaceChildren());
     }
   }
   if (field.id === "tempo") {
@@ -368,6 +297,13 @@ document.querySelector("#tempo").addEventListener("input", event => {
 
 renderSettings();
 renderInstrument();
-resize();
-new ResizeObserver(resize).observe(stage);
+// Touch activation is available on release in browsers that block audio on pointerdown.
+for (const type of ["pointerup", "click"]) {
+  document.addEventListener(type, event => {
+    if ((synth.timer || playing) && synth.context?.state !== "running" && !event.target.closest("#music")) {
+      startAudio();
+    }
+  }, { capture: true, passive: true });
+}
+startAudio(false);
 requestAnimationFrame(frame);

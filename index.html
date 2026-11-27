@@ -6,10 +6,9 @@
   <meta name="theme-color" content="#161522">
   <meta name="description" content="点一下，唱一声。可以用手指、鼠标或键盘演奏的双声部声音玩具。">
   <title>口袋合唱团 · Pocket Chorus</title>
-  <link rel="stylesheet" href="src/style.css">
-  <script defer src="src/audio.js"></script>
-  <script defer src="src/art.js"></script>
-  <script defer src="src/main.js"></script>
+  <link rel="stylesheet" href="src/style.css?v=2">
+  <script defer src="src/audio.js?v=2"></script>
+  <script defer src="src/main.js?v=2"></script>
 </head>
 <body>
   <main class="console">
@@ -37,7 +36,11 @@
           <span class="pad-heading"><span class="channel">A</span><span><strong>狐狸</strong><small id="left-timbre">呜 · WOO</small></span></span>
           <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
           <span class="halo" aria-hidden="true"></span>
-          <canvas class="portrait" aria-hidden="true"></canvas>
+          <span class="portrait" aria-hidden="true">
+            <img src="src/fox-idle.webp" alt="" draggable="false">
+            <img src="src/fox-singing.webp" alt="" draggable="false">
+          </span>
+          <span class="touch-effects" aria-hidden="true"></span>
           <span class="note" id="note-a" aria-hidden="true">—</span>
           <span class="pad-keys" id="keys-a" aria-hidden="true">A S D F G H J K</span>
           <span class="grid" id="grid-a" aria-hidden="true"></span>
@@ -48,18 +51,21 @@
           <span class="pad-heading"><span class="channel">B</span><span><strong>青蛙</strong><small id="right-timbre">呱 · KWA</small></span></span>
           <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
           <span class="halo" aria-hidden="true"></span>
-          <canvas class="portrait" aria-hidden="true"></canvas>
+          <span class="portrait" aria-hidden="true">
+            <img src="src/frog-idle.webp" alt="" draggable="false">
+            <img src="src/frog-singing.webp" alt="" draggable="false">
+          </span>
+          <span class="touch-effects" aria-hidden="true"></span>
           <span class="note" id="note-b" aria-hidden="true">—</span>
           <span class="pad-keys" id="keys-b" aria-hidden="true">Q W E R U I O P</span>
           <span class="grid" id="grid-b" aria-hidden="true"></span>
         </span>
       </button>
-      <canvas id="effects" aria-hidden="true"></canvas>
     </section>
 
     <section class="transport" aria-label="演奏控制">
       <div class="transport-group">
-        <button class="control" id="music" type="button" aria-pressed="false">
+        <button class="control" id="music" type="button" aria-pressed="true">
           <span class="play-icon" aria-hidden="true"></span><span>伴奏</span>
         </button>
         <button class="control" id="sound" type="button" aria-pressed="true">
