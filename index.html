@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161522">
+  <meta name="description" content="点一下，唱一声。可以用手指、鼠标或键盘演奏的双声部声音玩具。">
+  <title>口袋合唱团 · Pocket Chorus</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/art.js"></script>
+  <script defer src="src/main.js"></script>
+</head>
+<body>
+  <main class="console">
+    <header class="top">
+      <div class="wordmark">
+        <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div>
+          <p>POCKET CHORUS</p>
+          <h1>口袋合唱团</h1>
+        </div>
+      </div>
+      <button class="settings-button" id="open-settings" type="button" aria-haspopup="dialog">
+        <span class="sliders-icon" aria-hidden="true"><i></i><i></i><i></i></span> 设置
+      </button>
+    </header>
+
+    <div class="intro">
+      <p><strong id="play-hint">随时点，自动踩拍。</strong><span>向上音更高，滑动可以连奏。</span></p>
+      <span class="mode-label" id="mode-label">自动踩拍</span>
+    </div>
+
+    <section class="stage" id="stage" aria-label="双声部演奏台">
+      <button class="pad fox" type="button" data-side="0" aria-label="狐狸声部，按 Enter 演奏">
+        <span class="pad-content">
+          <span class="pad-heading"><span class="channel">A</span><span><strong>狐狸</strong><small id="left-timbre">呜 · WOO</small></span></span>
+          <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
+          <span class="halo" aria-hidden="true"></span>
+          <canvas class="portrait" aria-hidden="true"></canvas>
+          <span class="note" id="note-a" aria-hidden="true">—</span>
+          <span class="pad-keys" id="keys-a" aria-hidden="true">A S D F G H J K</span>
+          <span class="grid" id="grid-a" aria-hidden="true"></span>
+        </span>
+      </button>
+      <button class="pad frog" type="button" data-side="1" aria-label="青蛙声部，按 Enter 演奏">
+        <span class="pad-content">
+          <span class="pad-heading"><span class="channel">B</span><span><strong>青蛙</strong><small id="right-timbre">呱 · KWA</small></span></span>
+          <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
+          <span class="halo" aria-hidden="true"></span>
+          <canvas class="portrait" aria-hidden="true"></canvas>
+          <span class="note" id="note-b" aria-hidden="true">—</span>
+          <span class="pad-keys" id="keys-b" aria-hidden="true">Q W E R U I O P</span>
+          <span class="grid" id="grid-b" aria-hidden="true"></span>
+        </span>
+      </button>
+      <canvas id="effects" aria-hidden="true"></canvas>
+    </section>
+
+    <section class="transport" aria-label="演奏控制">
+      <div class="transport-group">
+        <button class="control" id="music" type="button" aria-pressed="false">
+          <span class="play-icon" aria-hidden="true"></span><span>伴奏</span>
+        </button>
+        <button class="control" id="sound" type="button" aria-pressed="true">
+          <span class="speaker-icon" aria-hidden="true"><i></i></span><span>音效</span>
+        </button>
+      </div>
+      <div class="tempo" aria-label="伴奏速度">
+        <span class="beat-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><strong id="bpm">128</strong> BPM</span>
+      </div>
+      <div class="octave" aria-label="当前八度">
+        <button type="button" id="oct-down" aria-label="降低八度">−</button>
+        <output id="octave">C4</output>
+        <button type="button" id="oct-up" aria-label="升高八度">+</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span><kbd>A–K</kbd> <kbd>Q–P</kbd> 演奏 <kbd>空格</kbd> 伴奏</span>
+      <a href="https://www.bilibili.com/video/BV1JLK86KEd4/" target="_blank" rel="noreferrer">灵感 · 马克杯MarkCup</a>
+    </footer>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">演奏设置</h2>
+      <form method="dialog"><button class="close" aria-label="关闭设置">×</button></form>
+    </div>
+    <fieldset>
+      <legend>音色</legend>
+      <div class="bank-options">
+        <label><input type="radio" name="bank" value="critters"><span>动物</span></label>
+        <label><input type="radio" name="bank" value="space"><span>太空</span></label>
+        <label><input type="radio" name="bank" value="bells"><span>铃鼓</span></label>
+      </div>
+    </fieldset>
+    <div class="setting"><label for="piano">钢琴音阶<small>将演奏区映射为一个八度</small></label><input type="checkbox" id="piano" role="switch"></div>
+    <div class="setting"><label for="show-grid">显示音高网格</label><input type="checkbox" id="show-grid" role="switch"></div>
+    <div class="setting"><label for="snap">节拍吸附<small>把演奏对齐到八分音符</small></label><input type="checkbox" id="snap" role="switch"></div>
+    <div class="setting tempo-setting"><label for="tempo">伴奏速度</label><input id="tempo" type="range" min="72" max="152" step="1"><output id="tempo-value" for="tempo"></output></div>
+  </dialog>
+</body>
+</html>
