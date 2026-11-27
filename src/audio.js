@@ -3,6 +3,7 @@
 class ChorusAudio {
   constructor() {
     this.samples = new Map();
+    this.activeClips = [null, null];
     this.bpm = 128;
     this.pending = [];
     this.committed = [];
@@ -40,6 +41,34 @@ class ChorusAudio {
     const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = wave(i / sampleRate);
     return buffer;
+  }
+
+  async decodeClip(bytes) {
+    if (!this.unlock(false)) throw new Error("当前浏览器无法解码音频。");
+    let buffer;
+    try {
+      buffer = await this.context.decodeAudioData(bytes.slice(0));
+    } catch {
+      throw new Error("无法读取这段音频，请选择可播放的 MP3、WAV 或 M4A。");
+    }
+    if (buffer.duration > 15) throw new Error("请选择 15 秒以内的音频片段。");
+
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+    let peak = 0;
+    for (const channel of channels) {
+      for (const sample of channel) peak = Math.max(peak, Math.abs(sample));
+    }
+    if (peak < 0.001) throw new Error("这段音频没有可用的声音。");
+    const threshold = peak * 0.04;
+    const onset = Math.min(...channels.map(channel => {
+      const first = channel.findIndex(sample => Math.abs(sample) >= threshold);
+      return first < 0 ? buffer.length : first;
+    }));
+    return {
+      buffer,
+      offset: Math.max(0, onset / buffer.sampleRate - 0.004),
+      level: Math.min(3, 0.64 / peak)
+    };
   }
 
   sample(bank, side) {
@@ -87,7 +116,7 @@ class ChorusAudio {
   }
 
   queueVoice(note, snap) {
-    if (note.audible) this.sample(note.bank, note.side);
+    if (note.audible && !note.clip) this.sample(note.bank, note.side);
     if (!snap) {
       if (note.audible) this.voice(note, this.context.currentTime);
       return;
@@ -112,15 +141,20 @@ class ChorusAudio {
     if (this.committed.length > 8) this.committed.shift();
   }
 
-  voice({ bank, side, midi }, at) {
+  voice({ bank, side, midi, clip }, at) {
     const ctx = this.context;
     const source = ctx.createBufferSource();
-    source.buffer = this.sample(bank, side);
-    source.playbackRate.value = 2 ** ((midi - 60) / 12);
+    source.buffer = clip?.buffer ?? this.sample(bank, side);
+    const rate = clip?.speech ? 2 ** ((midi - 66) / 24) : 2 ** ((midi - 60) / 12);
+    source.playbackRate.value = rate;
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.62, at);
-    const length = Math.min(0.202, 27 / this.bpm);
-    gain.gain.setValueAtTime(0.62, at + length - 0.048);
+    const level = clip?.level ?? 0.62;
+    const offset = clip?.offset ?? 0;
+    const length = clip
+      ? (source.buffer.duration - offset) / rate
+      : Math.min(0.202, 27 / this.bpm);
+    gain.gain.setValueAtTime(level, at);
+    gain.gain.setValueAtTime(level, at + length - Math.min(0.048, length / 3));
     gain.gain.exponentialRampToValueAtTime(0.001, at + length);
     source.connect(gain);
     if (ctx.createStereoPanner) {
@@ -130,8 +164,30 @@ class ChorusAudio {
     } else {
       gain.connect(this.notes);
     }
-    source.start(at);
+    this.releaseClip(side, at);
+    if (clip) {
+      this.activeClips[side] = { source, gain: gain.gain, end: at + length };
+      source.addEventListener("ended", () => {
+        if (this.activeClips[side]?.source === source) this.activeClips[side] = null;
+      }, { once: true });
+    }
+    source.start(at, offset);
     source.stop(at + length + 0.004);
+  }
+
+  releaseClip(side, at) {
+    const voice = this.activeClips[side];
+    if (!voice || voice.end <= at) return;
+    voice.gain.cancelScheduledValues(at);
+    voice.gain.setTargetAtTime(0.001, at, 0.004);
+    voice.source.stop(Math.min(voice.end, at + 0.018));
+    this.activeClips[side] = null;
+  }
+
+  clearClip(side) {
+    this.pending = this.pending.filter(note => note.side !== side || !note.clip);
+    this.committed = this.committed.filter(note => note.side !== side || !note.clip);
+    if (this.context) this.releaseClip(side, this.context.currentTime);
   }
 
   muteNotes(muted) {

@@ -45,7 +45,7 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
 .logo i { width: 3px; height: 10px; background: #272136; border-radius: 3px; }
 .logo i:nth-child(2), .logo i:nth-child(4) { height: 19px; }
 .logo i:nth-child(3) { height: 26px; }
-.settings-button, .control, .octave button, .close {
+.settings-button, .control, .octave button, .close, .clip-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -58,7 +58,7 @@ h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.16; letter-spacing:
   font-weight: 700;
   font-size: .88rem;
 }
-.settings-button:hover, .control:hover, .octave button:hover, .close:hover { background: #3e3a51; }
+.settings-button:hover, .control:hover, .octave button:hover, .close:hover, .clip-action:hover { background: #3e3a51; }
 .sliders-icon { width: 17px; display: grid; gap: 4px; }
 .sliders-icon i { display: block; position: relative; height: 1px; background: currentColor; }
 .sliders-icon i::after {
@@ -328,6 +328,15 @@ legend { margin-bottom: 7px; padding: 0; font-size: .9rem; font-weight: 700; }
 }
 .bank-options input:checked + span { color: #242437; background: var(--lime); border-color: var(--lime); }
 .bank-options input:focus-visible + span { outline: 2px solid var(--lime); outline-offset: 2px; }
+#clip-settings { padding: 9px 10px 6px; border: 1px solid var(--line); border-radius: 12px; }
+#clip-settings legend { padding: 0 4px; margin: 0; }
+.clip-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 4px 0; }
+.clip-row strong { display: block; font-size: .85rem; }
+.clip-row small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-action { padding: 0 9px; }
+.clip-action[hidden] { display: none; }
+.clip-action:disabled { opacity: .55; cursor: default; }
+.clip-status { margin: 6px 0 2px; color: var(--muted); font-size: .75rem; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; border-top: 1px solid var(--line); font-size: .93rem; }
 .setting label { font-weight: 700; cursor: pointer; }
 .setting small { display: block; color: var(--muted); font-size: .75rem; font-weight: 500; }
