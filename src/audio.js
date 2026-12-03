@@ -145,7 +145,7 @@ class ChorusAudio {
     const ctx = this.context;
     const source = ctx.createBufferSource();
     source.buffer = clip?.buffer ?? this.sample(bank, side);
-    const rate = clip?.speech ? 2 ** ((midi - 66) / 24) : 2 ** ((midi - 60) / 12);
+    const rate = 2 ** ((midi - 60) / 12);
     source.playbackRate.value = rate;
     const gain = ctx.createGain();
     const level = clip?.level ?? 0.62;

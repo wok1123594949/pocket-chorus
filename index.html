@@ -4,15 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#161522">
-  <!-- Original spoken samples rendered with Kokoro v1.1-zh (Apache-2.0). -->
-  <meta name="voice-a" content="src/dagou.wav">
-  <meta name="voice-b" content="src/hajimi.wav">
   <meta name="description" content="点一下，唱一声。可以用手指、鼠标或键盘演奏的双声部声音玩具。">
   <title>口袋合唱团 · Pocket Chorus</title>
-  <link rel="stylesheet" href="src/style.css?v=4">
-  <script defer src="src/audio.js?v=4"></script>
-  <script defer src="src/clips.js?v=4"></script>
-  <script defer src="src/main.js?v=4"></script>
+  <link rel="stylesheet" href="src/style.css?v=5">
+  <script defer src="src/audio.js?v=5"></script>
+  <script defer src="src/clips.js?v=5"></script>
+  <script defer src="src/main.js?v=5"></script>
 </head>
 <body>
   <main class="console">
@@ -35,9 +32,9 @@
     </div>
 
     <section class="stage" id="stage" aria-label="双声部演奏台">
-      <button class="pad fox" type="button" data-side="0" aria-label="大狗叫声部，按 Enter 演奏">
+      <button class="pad fox" type="button" data-side="0" aria-label="狐狸声部，按 Enter 演奏">
         <span class="pad-content">
-          <span class="pad-heading"><span class="channel">A</span><span><strong>大狗叫</strong><small id="left-timbre">加载中…</small></span></span>
+          <span class="pad-heading"><span class="channel">A</span><span><strong>狐狸</strong><small id="left-timbre">呜 · WOO</small></span></span>
           <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
           <span class="halo" aria-hidden="true"></span>
           <span class="portrait" aria-hidden="true">
@@ -50,9 +47,9 @@
           <span class="grid" id="grid-a" aria-hidden="true"></span>
         </span>
       </button>
-      <button class="pad frog" type="button" data-side="1" aria-label="哈基米声部，按 Enter 演奏">
+      <button class="pad frog" type="button" data-side="1" aria-label="青蛙声部，按 Enter 演奏">
         <span class="pad-content">
-          <span class="pad-heading"><span class="channel">B</span><span><strong>哈基米</strong><small id="right-timbre">加载中…</small></span></span>
+          <span class="pad-heading"><span class="channel">B</span><span><strong>青蛙</strong><small id="right-timbre">呱 · KWA</small></span></span>
           <span class="ruler" aria-hidden="true"><span>高</span><i></i><i></i><i></i><i></i><i></i><span>低</span></span>
           <span class="halo" aria-hidden="true"></span>
           <span class="portrait" aria-hidden="true">
@@ -110,18 +107,18 @@
     <fieldset id="clip-settings" hidden>
       <legend>从本机导入片段</legend>
       <div class="clip-row">
-        <div><strong id="clip-title-a">左侧 · 大狗叫</strong><small id="clip-name-a">内置配音</small></div>
+        <div><strong id="clip-title-a">左侧 · 大狗叫</strong><small id="clip-name-a">待导入</small></div>
         <input type="file" id="clip-a" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" aria-labelledby="clip-title-a" hidden>
         <button class="clip-action" id="choose-a" type="button" aria-label="选择大狗叫音频">选择</button>
         <button class="clip-action" id="clear-a" type="button" aria-label="移除大狗叫音频" hidden>移除</button>
       </div>
       <div class="clip-row">
-        <div><strong id="clip-title-b">右侧 · 哈基米</strong><small id="clip-name-b">内置配音</small></div>
+        <div><strong id="clip-title-b">右侧 · 哈基米</strong><small id="clip-name-b">待导入</small></div>
         <input type="file" id="clip-b" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" aria-labelledby="clip-title-b" hidden>
         <button class="clip-action" id="choose-b" type="button" aria-label="选择哈基米音频">选择</button>
         <button class="clip-action" id="clear-b" type="button" aria-label="移除哈基米音频" hidden>移除</button>
       </div>
-      <p class="clip-status" id="clip-status" role="status">可替换为 15 秒以内的本机音频。</p>
+      <p class="clip-status" id="clip-status" role="status">可选择 15 秒以内的本机音频。</p>
     </fieldset>
     <div class="setting"><label for="piano">钢琴音阶<small>将演奏区映射为一个八度</small></label><input type="checkbox" id="piano" role="switch"></div>
     <div class="setting"><label for="show-grid">显示音高网格</label><input type="checkbox" id="show-grid" role="switch"></div>

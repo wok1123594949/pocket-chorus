@@ -8,7 +8,7 @@ const banks = {
   bells: { labels: ["当 · DONG", "叮 · DING"], syllables: ["当", "叮"] },
   clips: { titles: ["大狗叫", "哈基米"], syllables: ["大狗", "哈基米"] }
 };
-const defaults = { octave: 4, bank: "clips", piano: false, grid: false, snap: true, sound: true, bpm: 128 };
+const defaults = { octave: 4, bank: "critters", piano: false, grid: false, snap: true, sound: true, bpm: 128 };
 const storageKey = "pocket-chorus.preferences.v3";
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const noteName = midi => pitchNames[midi % 12] + (Math.floor(midi / 12) - 1);
@@ -20,16 +20,14 @@ const effects = pads.map(pad => pad.querySelector(".touch-effects"));
 const grids = pads.map(pad => pad.querySelector(".grid"));
 const noteLabels = pads.map(pad => pad.querySelector(".note"));
 const padTitles = pads.map(pad => pad.querySelector(".pad-heading strong"));
-const originalTitles = ["狐狸", "青蛙"];
+const originalTitles = padTitles.map(title => title.textContent);
 const clipFields = ["a", "b"].map(id => ({
   input: document.querySelector("#clip-" + id),
   choose: document.querySelector("#choose-" + id),
   clear: document.querySelector("#clear-" + id),
   name: document.querySelector("#clip-name-" + id),
-  builtInUrl: document.querySelector('meta[name="voice-' + id + '"]').content,
   busy: true,
   record: null,
-  builtIn: null,
   pendingHit: null
 }));
 const clipStatus = document.querySelector("#clip-status");
@@ -58,7 +56,7 @@ function getPreferences() {
     const savedBpm = !current && !previous && saved.bpm === 104 ? defaults.bpm : saved.bpm;
     return {
       octave: [3, 4, 5, 6].includes(saved.octave) ? saved.octave : defaults.octave,
-      bank: current && Object.hasOwn(banks, saved.bank) ? saved.bank : defaults.bank,
+      bank: Object.hasOwn(banks, saved.bank) ? saved.bank : defaults.bank,
       bpm: Number.isInteger(savedBpm) ? clamp(savedBpm, 72, 152) : defaults.bpm,
       piano: saved.piano === true,
       grid: saved.grid === true,
@@ -99,13 +97,12 @@ function renderInstrument() {
   stage.classList.toggle("show-grid", prefs.grid);
   soundButton.setAttribute("aria-pressed", String(prefs.sound));
   const tonic = (prefs.octave + 1) * 12;
-  const useClips = prefs.bank === "clips";
   pads.forEach((pad, side) => {
-    const title = useClips ? banks.clips.titles[side] : originalTitles[side];
-    const field = clipFields[side];
+    const bank = bankForSide(side);
+    const title = bank === "clips" ? banks.clips.titles[side] : originalTitles[side];
     padTitles[side].textContent = title;
     pad.setAttribute("aria-label", title + "声部，按 Enter 演奏");
-    timbres[side].textContent = useClips ? clipLabel(field) : banks[prefs.bank].labels[side];
+    timbres[side].textContent = bank === "clips" ? "本机采样" : banks[bank].labels[side];
     hits[side].row = -1;
     grids[side].replaceChildren(...[...scale].reverse().map(semitones => {
       const row = document.createElement("i");
@@ -115,10 +112,8 @@ function renderInstrument() {
   });
 }
 
-function clipLabel(field) {
-  if (field.record) return "本机采样";
-  if (field.builtIn) return "内置配音";
-  return field.busy ? "加载中…" : "音频不可用";
+function bankForSide(side) {
+  return prefs.bank === "clips" && !clipFields[side].record ? defaults.bank : prefs.bank;
 }
 
 function renderClipField(side) {
@@ -128,38 +123,28 @@ function renderClipField(side) {
   field.choose.textContent = record ? "替换" : "选择";
   field.clear.disabled = field.busy;
   field.clear.hidden = !record;
-  field.name.textContent = field.busy ? "处理中…" : record?.name || clipLabel(field);
+  field.name.textContent = field.busy ? "处理中…" : record?.name || "待导入";
   field.name.title = record?.name || "";
-}
-
-async function loadBuiltInClip(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("无法加载内置配音。");
-  const sample = await synth.decodeClip(await response.arrayBuffer());
-  return { ...sample, offset: 0, speech: true };
-}
-
-async function loadSavedClip(side) {
-  const stored = await useClipStore("readonly", store => store.get(side));
-  if (!stored) return null;
-  return { name: stored.name, sample: await synth.decodeClip(stored.bytes), persisted: true };
 }
 
 async function restoreClip(side) {
   const field = clipFields[side];
-  const [builtIn, saved] = await Promise.allSettled([
-    loadBuiltInClip(field.builtInUrl),
-    loadSavedClip(side)
-  ]);
-  field.builtIn = builtIn.status === "fulfilled" ? builtIn.value : null;
-  field.record = saved.status === "fulfilled" ? saved.value : null;
-  field.busy = false;
-  renderClipField(side);
-  if (prefs.bank === "clips") {
-    renderInstrument();
-    if (field.pendingHit) play(side, ...field.pendingHit);
+  try {
+    const stored = await useClipStore("readonly", store => store.get(side));
+    if (stored) {
+      field.record = { name: stored.name, sample: await synth.decodeClip(stored.bytes), persisted: true };
+    }
+  } catch {
+    // A blocked store or undecodable clip does not disable file selection.
+  } finally {
+    field.busy = false;
+    renderClipField(side);
+    if (prefs.bank === "clips") {
+      renderInstrument();
+      if (field.pendingHit) play(side, ...field.pendingHit);
+    }
+    field.pendingHit = null;
   }
-  field.pendingHit = null;
 }
 
 async function updateClip(side, file) {
@@ -191,7 +176,7 @@ async function updateClip(side, file) {
       }
       synth.clearClip(side);
       field.record = null;
-      clipStatus.textContent = field.builtIn ? "已恢复内置配音。" : "本机音频已移除。";
+      clipStatus.textContent = "本机音频已移除。";
     }
   } catch (error) {
     clipStatus.textContent = error.message;
@@ -215,7 +200,7 @@ function startAudio(resume = true) {
 function play(side, row, x, y) {
   const useClips = prefs.bank === "clips";
   const field = clipFields[side];
-  const clip = useClips ? field.record?.sample || field.builtIn : null;
+  const clip = useClips ? field.record?.sample : null;
   if (useClips && !clip && field.busy) {
     if (startAudio()) {
       field.pendingHit = [row, x, y];
@@ -226,9 +211,9 @@ function play(side, row, x, y) {
   const note = {
     side, x, y,
     midi: (prefs.octave + 1) * 12 + scale[row],
-    bank: prefs.bank,
+    bank: bankForSide(side),
     clip,
-    audible: prefs.sound && (!useClips || Boolean(clip))
+    audible: prefs.sound
   };
   if (!startAudio()) {
     drawHit(note, performance.now());
